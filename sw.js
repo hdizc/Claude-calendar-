@@ -1,5 +1,5 @@
 /* Diari Aku — service worker: simpan fail app supaya boleh dibuka tanpa internet. */
-const CACHE = 'diari-aku-v1';
+const CACHE = 'diari-aku-v2';
 const SHELL = [
   './', 'index.html', 'config.js', 'css/app.css', 'js/app.js', 'js/parser.js', 'js/gcal.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
