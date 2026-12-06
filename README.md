@@ -97,7 +97,7 @@ Setiap event boleh disemak dan dibetulkan sebelum disimpan.
 
 ## Had yang perlu tahu
 
-- Login Google kekal sejam. Lepas tu app minta tekan **Log masuk** sekali lagi (cepat, tanpa isi kata laluan).
+- Login Google kekal sejam. Bila tamat, jadual terakhir tetap ditunjuk dengan jalur **Sambung semula**. Bila awak tekan Simpan, tanda siap atau tukar prioriti, app sambung semula sendiri (popup Google terbuka dan tutup sekejap, tanpa isi kata laluan).
 - Butang mic hanya muncul di browser yang menyokong pengecaman suara (Chrome, Edge, Android). Kalau tiada, guna mic papan kekunci phone.
 - Pemahaman ayat guna peraturan, bukan AI. Ayat yang pelik mungkin tersalah faham, sebab tu ada langkah semak sebelum simpan.
 

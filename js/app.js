@@ -38,9 +38,27 @@
     if (btn) { const b = document.createElement('button'); b.textContent = btn.label; b.onclick = btn.fn; p.append(b); }
     box.append(p);
   }
+  const hasData = () => events.length > 0 || !!lastSync;
+  function setReconnect(on) { $('reconnect').hidden = !on; }
   function handle(e, retry) {
-    if (e && e.code === 'auth') { show('login'); $('stats').innerHTML = ''; return; }
+    if (e && e.code === 'auth') {
+      // Login tamat: kekalkan jadual terakhir, tunjuk jalur "Sambung semula"
+      if (hasData()) { show('main'); render(); setReconnect(true); if (e.message && !/tamat|semula/i.test(e.message)) msg(e.message, true); }
+      else { show('login'); $('stats').innerHTML = ''; }
+      return;
+    }
     msg(e && e.message ? e.message : 'Ada masalah.', true, retry ? { label: 'Cuba lagi', fn: retry } : null);
+  }
+  // Pastikan login masih sah sebelum tindakan. MESTI dipanggil sebelum sebarang await dalam klik,
+  // supaya browser benarkan popup Google. Kalau token masih sah, tiada popup langsung.
+  function ensure() {
+    if (GCal.signedIn(5 * 60 * 1000)) return Promise.resolve();
+    const wasStale = !$('reconnect').hidden;
+    return GCal.signIn(true).then(() => {
+      store.set('diari-logged-before', true);
+      setReconnect(false);
+      if (wasStale) setTimeout(load, 0);
+    });
   }
 
   /* ---------- baca event ---------- */
@@ -70,7 +88,7 @@
       events = raw.filter((e) => e.status !== 'cancelled' && e.eventType !== 'workingLocation').map(toEv).filter(Boolean);
       lastSync = Date.now();
       store.set('diari-cache', raw); store.set('diari-synced', lastSync);
-      msg(''); show('main'); render();
+      msg(''); setReconnect(false); show('main'); render();
     } catch (e) {
       if (e.code === 'offline') { render(); msg('Tiada internet. Ini data terakhir yang disimpan.', true, { label: 'Cuba lagi', fn: load }); }
       else handle(e, load);
@@ -125,8 +143,9 @@
     const li = ev.target.closest('.it'); if (!li) return;
     const e = events.find((x) => x.id === li.dataset.id); if (!e) return;
     const val = ev.target.checked;
+    const ready = ensure();
     e.done = val; render();
-    try { await GCal.patch(e.id, { extendedProperties: { private: { diariDone: val ? '1' : '0' } } }); }
+    try { await ready; await GCal.patch(e.id, { extendedProperties: { private: { diariDone: val ? '1' : '0' } } }); }
     catch (err) { e.done = !val; render(); handle(err); }
   });
   $('list').addEventListener('click', async (ev) => {
@@ -137,14 +156,16 @@
     if (a === 'ask') { delAsk = id; render(); return; }
     if (a === 'no') { delAsk = null; render(); return; }
     if (a === 'pri' && e) {
+      const ready = ensure();
       const old = e.p; e.p = old === 3 ? 1 : old + 1; render();
-      try { await GCal.patch(id, { colorId: PR[e.p].c, extendedProperties: { private: { diariPriority: String(e.p) } } }); }
+      try { await ready; await GCal.patch(id, { colorId: PR[e.p].c, extendedProperties: { private: { diariPriority: String(e.p) } } }); }
       catch (err) { e.p = old; render(); handle(err); }
       return;
     }
     if (a === 'yes') {
+      const ready = ensure();
       b.disabled = true; b.textContent = 'Memadam…';
-      try { await GCal.remove(id); events = events.filter((x) => x.id !== id); delAsk = null; render(); msg('Event dipadam.'); }
+      try { await ready; await GCal.remove(id); events = events.filter((x) => x.id !== id); delAsk = null; render(); msg('Event dipadam.'); }
       catch (err) { delAsk = null; render(); handle(err, load); }
     }
   });
@@ -211,7 +232,10 @@
     return body;
   }
   $('save').onclick = async () => {
+    const ready = ensure();
     const btn = $('save'); btn.disabled = true; let ok = 0; const left = [];
+    try { btn.textContent = 'Menyambung ke Google…'; await ready; }
+    catch (e) { btn.disabled = false; btn.textContent = 'Simpan ke Google Calendar'; msg(e.message + ' Draf awak masih ada, tekan Simpan sekali lagi.', true); return; }
     for (const d of drafts) {
       btn.textContent = `Menyimpan ${ok + left.length + 1}/${drafts.length}…`;
       try { await GCal.create(toGoogle(d)); ok++; }
@@ -248,8 +272,12 @@
 
   /* ---------- tetapan ---------- */
   $('menuBtn').onclick = () => { $('who').textContent = GCal.signedIn() ? 'Disambung ke Google Calendar.' : 'Belum log masuk.'; $('menu').showModal(); };
-  $('refreshBtn').onclick = () => { $('menu').close(); load(); };
-  $('logoutBtn').onclick = () => { GCal.signOut(); store.del('diari-cache'); events = []; $('menu').close(); show('login'); $('stats').innerHTML = ''; };
+  $('refreshBtn').onclick = () => { const r = ensure(); $('menu').close(); r.then(load, (e) => handle(e)); };
+  $('reconnectBtn').onclick = () => {
+    const b = $('reconnectBtn'); const r = ensure(); b.disabled = true; b.textContent = 'Menyambung…';
+    r.then(load, (e) => msg(e.message, true)).finally(() => { b.disabled = false; b.textContent = 'Sambung semula'; });
+  };
+  $('logoutBtn').onclick = () => { GCal.signOut(); store.del('diari-cache'); store.del('diari-synced'); lastSync = 0; events = []; setReconnect(false); $('menu').close(); show('login'); $('stats').innerHTML = ''; };
   $('resetBtn').onclick = () => { store.del('diari-client-id'); GCal.signOut(); $('menu').close(); location.reload(); };
 
   /* ---------- mula ---------- */
@@ -264,6 +292,7 @@
     try { await GCal.init(clientId); }
     catch (e) { show('login'); $('login').querySelector('p').textContent = e.message; $('loginBtn').hidden = true; return; }
     if (GCal.signedIn()) { show('main'); render(); load(); }
+    else if (hasData()) { show('main'); render(); setReconnect(true); }
     else show('login');
   }
   $('setupForm').addEventListener('submit', (ev) => {
@@ -275,12 +304,16 @@
   $('cid').addEventListener('input', () => $('cid').setCustomValidity(''));
   $('loginBtn').onclick = async () => {
     const b = $('loginBtn'); b.disabled = true;
-    try { await GCal.signIn(store.get('diari-logged-before', false)); store.set('diari-logged-before', true); show('main'); render(); load(); }
+    try { await GCal.signIn(store.get('diari-logged-before', false)); store.set('diari-logged-before', true); setReconnect(false); show('main'); render(); load(); }
     catch (e) { msg(''); $('login').querySelector('p').textContent = e.message + ' Cuba lagi.'; }
     finally { b.disabled = false; }
   };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && GCal.signedIn()) load(); });
-  setInterval(() => { if (!document.hidden && GCal.signedIn()) load(); }, 5 * 60 * 1000);
+  function tick() {
+    if (document.hidden || !$('setup').hidden || !$('login').hidden) return;
+    if (GCal.signedIn()) load(); else if (hasData()) setReconnect(true);
+  }
+  document.addEventListener('visibilitychange', tick);
+  setInterval(tick, 5 * 60 * 1000);
   boot();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

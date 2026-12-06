@@ -8,7 +8,7 @@
   const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
   const KEY = 'diari-token';
 
-  let client = null, token = null, exp = 0, pending = null;
+  let client = null, token = null, exp = 0, pending = null, inflight = null;
 
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -42,21 +42,28 @@
       },
       error_callback: (err) => {
         const p = pending; pending = null;
-        if (p) p.reject(Object.assign(new Error(err && err.type === 'popup_closed' ? 'Tetingkap login ditutup.' : 'Login tak berjaya.'), { code: 'auth' }));
+        const type = err && err.type;
+        const text = type === 'popup_closed' ? 'Tetingkap login ditutup.'
+          : type === 'popup_failed_to_open' ? 'Popup login disekat. Benarkan popup untuk laman ni.'
+          : 'Login tak berjaya.';
+        if (p) p.reject(Object.assign(new Error(text), { code: 'auth' }));
       },
     });
   }
 
-  // Mesti dipanggil terus dari klik (popup)
+  // Mesti dipanggil terus dari klik (popup). silent = tak tanya semula kebenaran.
   function signIn(silent) {
-    if (!client) return Promise.reject(Object.assign(new Error('Belum sedia.'), { code: 'setup' }));
-    return new Promise((resolve, reject) => {
+    if (!client) return Promise.reject(Object.assign(new Error('App belum sedia, cuba sekejap lagi.'), { code: 'setup' }));
+    if (inflight) return inflight;
+    inflight = new Promise((resolve, reject) => {
       pending = { resolve, reject };
       client.requestAccessToken({ prompt: silent ? '' : 'consent' });
-    });
+    }).finally(() => { inflight = null; });
+    return inflight;
   }
 
-  function signedIn() { return !!token && Date.now() < exp; }
+  // margin (ms): anggap dah tamat jika baki masa kurang dari ini
+  function signedIn(margin) { return !!token && Date.now() < exp - (margin || 0); }
 
   function clear() {
     token = null; exp = 0;
