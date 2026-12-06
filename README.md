@@ -39,7 +39,7 @@ Ini supaya app boleh minta izin akses kalendar awak. Percuma, lebih kurang 10 mi
 
 1. Dalam repo ni, pergi ke **Settings → Pages**.
 2. Bawah **Build and deployment**, pilih **Source: Deploy from a branch**, kemudian **Branch: `main`**, folder **`/ (root)`**, dan klik **Save**.
-3. Tunggu 1 hingga 2 minit. App akan ada di <https://hdizc.github.io/claude-calendar-/>
+3. Tunggu 1 hingga 2 minit. App akan ada di <https://hdizc.github.io/Claude-calendar-/>
 
 ## Langkah 3 — Masukkan Client ID
 
