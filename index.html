@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diari Aku</title>
+<meta name="description" content="Tulis atau cakap apa yang ada, terus masuk Google Calendar, tersusun ikut prioriti.">
+<meta name="theme-color" content="#2b1638">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <div class="head">
+    <h1>Diari Aku</h1>
+    <button class="icon" id="menuBtn" aria-label="Tetapan" aria-haspopup="dialog">⋯</button>
+  </div>
+  <p class="date" id="today">&nbsp;</p>
+  <div class="stats" id="stats"></div>
+  <form class="comp" id="form" hidden>
+    <label for="txt" class="hint">Cerita je apa yang ada. Contoh: “Esok 3 petang meeting dengan Ali, penting. Jumaat hantar assignment. Sabtu pagi futsal kalau sempat.”</label>
+    <textarea id="txt" placeholder="Taip atau tekan mic dan cakap…" enterkeyhint="done"></textarea>
+    <p class="hint" id="partial" hidden></p>
+    <div class="row">
+      <button type="submit" class="pri" id="go">Susun jadi event</button>
+      <button type="button" class="mic" id="mic" hidden>🎙 Cakap</button>
+      <span class="hint" id="status" role="status"></span>
+    </div>
+  </form>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <!-- Persediaan kali pertama -->
+  <section id="setup" class="card" hidden>
+    <h2>Sambung ke Google Calendar</h2>
+    <p>App ni bercakap terus dengan Google Calendar awak, tanpa server lain. Untuk itu ia perlukan <b>Client ID</b> dari Google Cloud (percuma). Ikut <a href="https://github.com/hdizc/claude-calendar-#langkah-1--dapatkan-google-client-id" target="_blank" rel="noopener">panduan dalam README</a>, kemudian tampal di sini.</p>
+    <form id="setupForm" class="row">
+      <input id="cid" placeholder="123456789-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false" aria-label="Client ID">
+      <button class="pri">Simpan</button>
+    </form>
+    <p class="hint">Alamat app ni (perlu dimasukkan sebagai <i>Authorized JavaScript origin</i>): <code id="origin"></code></p>
+  </section>
+
+  <!-- Log masuk -->
+  <section id="login" class="card" hidden>
+    <h2>Log masuk dengan Google</h2>
+    <p>Benarkan Diari Aku baca dan tambah event dalam Google Calendar awak. Login kekal selama sejam, lepas tu tekan sekali lagi untuk sambung.</p>
+    <button class="pri" id="loginBtn">Log masuk dengan Google</button>
+  </section>
+
+  <div class="grid" id="mainGrid" hidden>
+    <section>
+      <div id="msgs" aria-live="polite"></div>
+      <div id="previewBox" hidden>
+        <h2>Semak sebelum simpan</h2>
+        <div class="prev" id="prev"></div>
+        <div class="row gap">
+          <button class="pri" id="save">Simpan ke Google Calendar</button>
+          <button class="ghost" id="cancel">Batal</button>
+        </div>
+      </div>
+      <div id="focus" class="focus" hidden></div>
+      <h2 id="listTitle">Prioriti hari ini</h2>
+      <div class="tabs" role="group" aria-label="Pilih hari">
+        <button data-v="0" aria-pressed="true">Hari ini</button>
+        <button data-v="1" aria-pressed="false">Esok</button>
+        <span class="sp"></span>
+        <button id="sortBtn" class="ghost">Susun: prioriti</button>
+      </div>
+      <ul class="list" id="list"></ul>
+      <p class="hint" id="fresh"></p>
+    </section>
+    <aside class="side">
+      <h2>7 hari akan datang</h2>
+      <div id="week"></div>
+      <p class="hint note">Ketik label prioriti untuk tukar. Prioriti dan tanda siap disimpan dalam event Google Calendar, jadi sama di semua peranti.</p>
+    </aside>
+  </div>
+</div></main>
+
+<dialog id="menu">
+  <form method="dialog">
+    <h2>Tetapan</h2>
+    <p id="who" class="hint"></p>
+    <div class="col">
+      <button type="button" id="refreshBtn">Muat semula kalendar</button>
+      <button type="button" id="logoutBtn">Log keluar</button>
+      <button type="button" id="resetBtn" class="ghost">Tukar Client ID</button>
+      <a class="btnlink" href="https://calendar.google.com" target="_blank" rel="noopener">Buka Google Calendar</a>
+    </div>
+    <p class="hint">Diari Aku · data terus antara browser ni dan Google. Tiada server lain.</p>
+    <button class="pri">Tutup</button>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/gcal.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="js/app.js"></script>
+</body>
+</html>
