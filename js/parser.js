@@ -13,7 +13,7 @@
 
   const DAYS = {
     isnin: 1, monday: 1, selasa: 2, tuesday: 2, rabu: 3, wednesday: 3,
-    khamis: 4, thursday: 4, jumaat: 5, jumaaat: 5, jumat: 5, friday: 5,
+    khamis: 4, thursday: 4, jumaat: 5, jumat: 5, friday: 5,
     sabtu: 6, saturday: 6, ahad: 0, sunday: 0,
   };
   const MONTHS = {
@@ -299,7 +299,7 @@
       .filter((e) => e.title && e.title !== 'Event' || e.start);
   }
 
-  const api = { parse, parseOne, split, _to24: to24 };
+  const api = { parse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DiariParser = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -78,7 +78,7 @@
       else if (e.colorId === '2' || e.colorId === '10') p = 3;
       else p = 2;
     }
-    return { id: e.id, title: e.summary || '(tiada tajuk)', s, t, all, p, done: priv.diariDone === '1', loc: e.location || '', type: e.eventType };
+    return { id: e.id, title: e.summary || '(tiada tajuk)', s, t, all, p, done: priv.diariDone === '1', loc: e.location || '' };
   }
   async function load() {
     const now = day0(new Date());
